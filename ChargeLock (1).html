@@ -1,0 +1,575 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ChargeLock</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* Layout: one column of sections. The live locker dashboard leads, the project story follows. */
+:root {
+  --bg: #0A101C;
+  --surface: #121C31;
+  --surface-2: #18243D;
+  --line: #25324D;
+  --track: #223050;
+  --fg: #EAF1F8;
+  --muted: #9BABC2;
+  --accent: #19D3C0;
+  --accent-ink: #04201D;
+  --amber: #F5A623;
+  --good: #3DDC97;
+  --bad: #FF7A7A;
+  --font-display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Segoe UI", system-ui, sans-serif;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #F2F6FA; --surface: #FFFFFF; --surface-2: #E8EFF6; --line: #CCD8E4; --track: #D9E3EE;
+    --fg: #0B1A2E; --muted: #52617A; --accent: #0B8479; --accent-ink: #FFFFFF;
+    --amber: #9A5B00; --good: #12794A; --bad: #B3261E;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #F2F6FA; --surface: #FFFFFF; --surface-2: #E8EFF6; --line: #CCD8E4; --track: #D9E3EE;
+  --fg: #0B1A2E; --muted: #52617A; --accent: #0B8479; --accent-ink: #FFFFFF;
+  --amber: #9A5B00; --good: #12794A; --bad: #B3261E;
+  color-scheme: light;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font: 400 15px/1.55 var(--font-body);
+  padding-block: 0 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1120px; margin-inline: auto; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; line-height: 1.15; }
+p { margin: 0; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 18px; }
+.brand { font: 700 1.15rem var(--font-display); letter-spacing: .01em; }
+.brand span { color: var(--accent); }
+.nav { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: .9rem; }
+.nav a { color: var(--muted); text-decoration: none; }
+.nav a:hover { color: var(--fg); }
+
+.hero { padding-block: 36px 28px; display: grid; gap: 14px; max-width: 760px; }
+.eyebrow { font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.hero h1 { font-size: clamp(2.6rem, 8vw, 4.4rem); letter-spacing: -.02em; }
+.tagline { font: 700 clamp(1.1rem, 3vw, 1.5rem) var(--font-display); color: var(--accent); }
+.lede { color: var(--muted); max-width: 60ch; font-size: 1.05rem; }
+.cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+
+.btn { font: 600 .92rem var(--font-body); min-height: 42px; padding: 0 18px; border-radius: 9px; border: 1px solid transparent;
+  background: var(--accent); color: var(--accent-ink); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
+.btn:hover { filter: brightness(1.08); }
+.btn:disabled { opacity: .5; cursor: not-allowed; filter: none; }
+.btn.ghost { background: transparent; color: var(--fg); border-color: var(--line); }
+.btn.ghost:hover { border-color: var(--muted); filter: none; }
+
+main { display: grid; gap: 56px; }
+section { display: grid; gap: 18px; scroll-margin-top: 16px; }
+.sec-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; }
+.sec-head h2 { font-size: clamp(1.4rem, 4vw, 1.9rem); }
+.sec-head p { color: var(--muted); max-width: 62ch; }
+.badge { font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--amber); border: 1px solid var(--amber); border-radius: 999px; padding: 2px 10px; }
+
+/* live dashboard */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.stat { background: var(--surface); padding: 12px 16px; display: grid; gap: 2px; min-width: 0; }
+.stat b { font: 700 1.7rem var(--font-display); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.stat span { font-size: .78rem; color: var(--muted); letter-spacing: .04em; text-transform: uppercase; }
+.stat.free b { color: var(--good); }
+.stat.charging b { color: var(--accent); }
+.stat.timeup b { color: var(--amber); }
+
+.dash { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; }
+.slot { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 10px; min-width: 0; }
+.slot[data-state="charging"] { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); }
+.slot[data-state="timeup"] { border-color: color-mix(in srgb, var(--amber) 60%, var(--line)); }
+.slot-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.slot-head h3 { font-size: 1rem; }
+.pill { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 600; padding: 3px 10px; border-radius: 999px; }
+.pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.slot[data-state="free"] .pill { color: var(--good); background: color-mix(in srgb, var(--good) 16%, transparent); }
+.slot[data-state="charging"] .pill { color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.slot[data-state="timeup"] .pill { color: var(--amber); background: color-mix(in srgb, var(--amber) 16%, transparent); }
+.clock { font: 700 2.3rem var(--font-display); font-variant-numeric: tabular-nums; line-height: 1; }
+.slot[data-state="free"] .clock { color: var(--muted); }
+.sub { font-size: .8rem; color: var(--muted); margin-top: -4px; min-height: 1.2em; }
+.bar { height: 6px; border-radius: 999px; background: var(--track); overflow: hidden; }
+.bar span { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 999px; transition: width .9s linear; }
+.slot[data-state="timeup"] .bar span { background: var(--amber); }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.facts div { min-width: 0; }
+.facts dt { font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.facts dd { margin: 0; font-size: .86rem; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+.led { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+.led.green { background: var(--good); }
+.led.red { background: var(--bad); }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.panel h3 { font-size: 1.05rem; }
+.field { display: grid; gap: 6px; }
+.field label, .field .lab { font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+select, input[type="number"] { font: 500 .95rem var(--font-body); min-height: 42px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface-2); color: var(--fg); width: 100%; }
+.seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg label { position: relative; text-transform: none; letter-spacing: 0; font-size: .9rem; color: var(--fg); }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg span { display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border-radius: 9px; border: 1px solid var(--line); background: var(--surface-2); font-weight: 500; }
+.seg input:checked + span { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.note { font-size: .82rem; color: var(--muted); }
+.total { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line); padding-top: 12px; }
+.total b { font: 700 1.4rem var(--font-display); font-variant-numeric: tabular-nums; }
+
+.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.log li { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: .86rem; min-width: 0; }
+.log li:first-child { border-top: 0; padding-top: 0; }
+.log time { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .8rem; padding-top: 1px; }
+
+.wifi { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 20px; align-items: start; }
+.sessions { display: grid; gap: 10px; }
+.session { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); min-width: 0; }
+.session b { font-weight: 600; }
+.session .t { font: 700 1.2rem var(--font-display); font-variant-numeric: tabular-nums; }
+.session .m { font-size: .8rem; color: var(--muted); }
+.session .bar { grid-column: 1 / -1; margin-top: 4px; }
+.session.ended .t { color: var(--amber); }
+.empty { border: 1px dashed var(--line); border-radius: 12px; padding: 18px; color: var(--muted); font-size: .9rem; }
+.speed { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+
+/* story */
+.flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; counter-reset: s; }
+.flow li { counter-increment: s; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: grid; gap: 6px; align-content: start; position: relative; min-width: 0; }
+.flow li::before { content: counter(s); font: 700 .8rem var(--font-display); color: var(--accent-ink); background: var(--accent); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; }
+.flow h3 { font-size: 1.02rem; }
+.flow p { color: var(--muted); font-size: .9rem; }
+.flow-end { color: var(--muted); font-size: .92rem; }
+
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.list-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; min-width: 0; }
+.list-card h3 { font-size: 1.05rem; margin-bottom: 10px; }
+.list-card ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.list-card li { display: flex; gap: 10px; align-items: baseline; }
+.list-card li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; transform: translateY(-2px); }
+
+.trio { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0; border-block: 1px solid var(--line); }
+.trio > div { padding: 22px 22px 22px 0; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.trio > div + div { padding-left: 22px; border-left: 1px solid var(--line); }
+.trio h3 { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-family: var(--font-body); font-weight: 600; }
+.trio p { font-size: 1.05rem; }
+.why { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.why > div { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px; display: grid; gap: 6px; align-content: start; }
+.why h3 { font-size: 1.05rem; }
+.why p { color: var(--muted); font-size: .92rem; }
+.team { color: var(--muted); font-size: .92rem; }
+footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: .85rem; }
+
+@media (max-width: 860px) {
+  .dash, .wifi { grid-template-columns: minmax(0, 1fr); }
+  .trio > div, .trio > div + div { padding: 18px 0; border-left: 0; }
+  .trio > div + div { border-top: 1px solid var(--line); }
+}
+@media (prefers-reduced-motion: reduce) { .bar span { transition: none; } }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">Charge<span>Lock</span></div>
+    <nav class="nav" aria-label="Sections">
+      <a href="#live">Live dashboard</a>
+      <a href="#wifi">Wi-Fi hotspot</a>
+      <a href="#how">How it works</a>
+      <a href="#system">ICT system</a>
+      <a href="#portfolio">Portfolio</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <p class="eyebrow">ICT Theme Project · Syed Ali · Muazah Sahar</p>
+    <h1>ChargeLock</h1>
+    <p class="tagline">Pay. Charge. Lock it safe.</p>
+    <p class="lede">A pay-per-charge phone locker. Your phone sits locked in a slot while it charges, and you pay in rupees for only the minutes you need with EasyPaisa or JazzCash.</p>
+    <div class="cta">
+      <a class="btn" href="#live">Try the live dashboard</a>
+      <a class="btn ghost" href="#portfolio">Read the project story</a>
+    </div>
+  </div>
+
+  <main>
+    <section id="live" aria-labelledby="live-h">
+      <div class="sec-head">
+        <h2 id="live-h">Locker dashboard</h2>
+        <span class="badge">Interactive demo</span>
+        <p>Pick a free slot, choose minutes and pay. Sample sessions are preloaded so every state is visible. Payments here are simulated and no money moves. On the real locker, the ESP32 serves a dashboard like this over Wi-Fi.</p>
+      </div>
+
+      <div class="stats" aria-label="Locker summary">
+        <div class="stat free"><b id="n-free">0</b><span>Free slots</span></div>
+        <div class="stat charging"><b id="n-charging">0</b><span>Charging</span></div>
+        <div class="stat timeup"><b id="n-timeup">0</b><span>Time up</span></div>
+        <div class="stat"><b id="n-wifi">0</b><span>Wi-Fi users</span></div>
+        <div class="stat"><b id="n-take">0</b><span>Demo takings (Rs.)</span></div>
+      </div>
+
+      <div class="dash">
+        <div class="slots" id="slots"></div>
+
+        <div style="display:grid;gap:20px;min-width:0">
+          <form class="panel" id="pay-form" autocomplete="off">
+            <h3>Pay and start charging</h3>
+            <div class="field">
+              <label for="slot-sel">Slot</label>
+              <select id="slot-sel"></select>
+            </div>
+            <div class="field">
+              <label for="mins">Charging time</label>
+              <select id="mins">
+                <option value="15">15 minutes</option>
+                <option value="30" selected>30 minutes</option>
+                <option value="45">45 minutes</option>
+                <option value="60">60 minutes</option>
+              </select>
+            </div>
+            <div class="field">
+              <span class="lab" id="w1">Pay with</span>
+              <div class="seg" role="radiogroup" aria-labelledby="w1">
+                <label><input type="radio" name="wallet" value="EasyPaisa" checked><span>EasyPaisa</span></label>
+                <label><input type="radio" name="wallet" value="JazzCash"><span>JazzCash</span></label>
+              </div>
+            </div>
+            <div class="total"><span class="note">Amount</span><b id="amount">Rs. 0</b></div>
+            <button class="btn" type="submit" id="pay-btn">Pay (demo)</button>
+          </form>
+
+          <div class="panel">
+            <h3>Demo settings</h3>
+            <div class="field">
+              <label for="rate">Sample rate (Rs. per minute)</label>
+              <input id="rate" type="number" min="0" max="100" step="1" value="2">
+              <p class="note">Example figure for the demo. Set your own pricing.</p>
+            </div>
+            <div class="field">
+              <span class="lab" id="sp">Demo speed</span>
+              <div class="seg" role="radiogroup" aria-labelledby="sp">
+                <label><input type="radio" name="speed" value="1"><span>Real time</span></label>
+                <label><input type="radio" name="speed" value="10" checked><span>10×</span></label>
+                <label><input type="radio" name="speed" value="60"><span>60×</span></label>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h3>Activity</h3>
+            <ul class="log" id="log" aria-live="polite"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="wifi" aria-labelledby="wifi-h">
+      <div class="sec-head">
+        <h2 id="wifi-h">Paid Wi-Fi hotspot</h2>
+        <span class="badge">Interactive demo</span>
+        <p>The same ESP32 runs the hotspot and the locker. Connect to the ChargeLock network, open the login page and buy 30 or 60 minutes. Access ends automatically.</p>
+      </div>
+      <div class="wifi">
+        <form class="panel" id="wifi-form" autocomplete="off">
+          <h3>Buy Wi-Fi time</h3>
+          <div class="field">
+            <span class="lab" id="pl">Plan</span>
+            <div class="seg" role="radiogroup" aria-labelledby="pl">
+              <label><input type="radio" name="plan" value="30" checked><span>30 minutes</span></label>
+              <label><input type="radio" name="plan" value="60"><span>60 minutes</span></label>
+            </div>
+          </div>
+          <div class="field">
+            <span class="lab" id="w2">Pay with</span>
+            <div class="seg" role="radiogroup" aria-labelledby="w2">
+              <label><input type="radio" name="wallet2" value="EasyPaisa" checked><span>EasyPaisa</span></label>
+              <label><input type="radio" name="wallet2" value="JazzCash"><span>JazzCash</span></label>
+            </div>
+          </div>
+          <div class="total"><span class="note">Amount</span><b id="wifi-amount">Rs. 0</b></div>
+          <button class="btn" type="submit" id="wifi-btn">Pay (demo)</button>
+        </form>
+        <div class="panel">
+          <h3>Connected users</h3>
+          <div class="sessions" id="sessions"></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="how" aria-labelledby="how-h">
+      <div class="sec-head"><h2 id="how-h">How it works</h2></div>
+      <ol class="flow">
+        <li><h3>User browser</h3><p>Scan the QR, pick a slot and charging time.</p></li>
+        <li><h3>Web app + payment</h3><p>Pay with EasyPaisa or JazzCash. Payment confirmed.</p></li>
+        <li><h3>ESP32</h3><p>Receives the command over Wi-Fi and starts the timer.</p></li>
+        <li><h3>Actuators</h3><p>Solenoid lock opens, relay powers the charger, Wi-Fi access starts.</p></li>
+      </ol>
+      <p class="flow-end">When time is up, the relay cuts power and the lock opens for pickup.</p>
+    </section>
+
+    <section id="system" aria-labelledby="sys-h">
+      <div class="sec-head"><h2 id="sys-h">The ICT system</h2></div>
+      <div class="two">
+        <div class="list-card">
+          <h3>Hardware</h3>
+          <ul>
+            <li>ESP32 microcontroller</li>
+            <li>Solenoid lock</li>
+            <li>Relay module + USB charger</li>
+            <li>Bi-color LED: red busy, green free</li>
+            <li>Wi-Fi hotspot (ESP32 access point)</li>
+          </ul>
+        </div>
+        <div class="list-card">
+          <h3>Software</h3>
+          <ul>
+            <li>ESP32 web server (C++)</li>
+            <li>HTML/CSS dashboard</li>
+            <li>EasyPaisa / JazzCash payment step</li>
+            <li>Timer and slot-status logic</li>
+            <li>Paid Wi-Fi login page</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="portfolio" aria-labelledby="pf-h">
+      <div class="sec-head"><h2 id="pf-h">Project portfolio</h2></div>
+      <div class="trio">
+        <div><h3>The problem</h3><p>Phones die at campuses, bus stops and markets, and leaving one at a stranger's socket risks theft.</p></div>
+        <div><h3>Our product</h3><p>A smart locker: your phone sits locked in a slot while it charges.</p></div>
+        <div><h3>Our service</h3><p>Pay online for the minutes you need, for charging and paid Wi-Fi. Time ends, access stops, the slot unlocks.</p></div>
+      </div>
+      <div class="why">
+        <div><h3>IoT connectivity</h3><p>The ESP32 hosts a web server, so any phone browser controls the locker over Wi-Fi.</p></div>
+        <div><h3>Local currency</h3><p>Rupee payments through EasyPaisa and JazzCash, wallets people already use.</p></div>
+        <div><h3>Real-time monitoring</h3><p>A live dashboard shows each slot as free, charging or time up, plus remaining minutes.</p></div>
+      </div>
+      <div class="two">
+        <div class="list-card">
+          <h3>AI tools in our project</h3>
+          <ul>
+            <li>An AI assistant wrote the ESP32 web server C++ code and the front-end HTML/CSS dashboard.</li>
+            <li>An AI image tool created the futuristic branding and hero imagery for the web interface.</li>
+          </ul>
+        </div>
+        <div class="list-card">
+          <h3>Next steps</h3>
+          <ul>
+            <li>Real payment API</li>
+            <li>More lockers</li>
+            <li>Solar backup</li>
+          </ul>
+        </div>
+      </div>
+      <p class="team">Built by Syed Ali and Muazah Sahar for the ICT Theme Project.</p>
+    </section>
+  </main>
+
+  <footer>ChargeLock · Pay. Charge. Lock it safe. · ICT Theme Project</footer>
+</div>
+
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var esc = function (s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var fmt = function (sec) { sec = Math.max(0, Math.round(sec)); return String(Math.floor(sec / 60)).padStart(2, '0') + ':' + String(sec % 60).padStart(2, '0'); };
+  var radio = function (name) { var el = document.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ''; };
+  var rate = function () { return Math.max(0, Number($('#rate').value) || 0); };
+
+  var speed = 10;
+  var takings = 270;
+  var paying = false, payingWifi = false;
+
+  var slots = [
+    { id: 1, status: 'charging', total: 1800, left: 760 },
+    { id: 2, status: 'free', total: 0, left: 0 },
+    { id: 3, status: 'timeup', total: 900, left: 0 },
+    { id: 4, status: 'free', total: 0, left: 0 }
+  ];
+  var wifi = [
+    { id: 1, name: 'Guest phone 1', total: 3600, left: 2470, wallet: 'JazzCash', ended: 0 },
+    { id: 2, name: 'Guest phone 2', total: 1800, left: 485, wallet: 'EasyPaisa', ended: 0 }
+  ];
+  var wifiSeq = 2;
+  var events = [];
+
+  function log(msg) {
+    events.unshift({ t: new Date(), msg: msg });
+    events = events.slice(0, 7);
+    var ul = $('#log');
+    ul.innerHTML = events.map(function (e) {
+      var tm = e.t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      return '<li><time>' + esc(tm) + '</time><span>' + esc(e.msg) + '</span></li>';
+    }).join('');
+  }
+
+  /* slot cards are built once and updated in place */
+  var grid = $('#slots');
+  slots.forEach(function (s) {
+    var el = document.createElement('article');
+    el.className = 'slot';
+    el.setAttribute('aria-label', 'Slot ' + s.id);
+    el.innerHTML =
+      '<div class="slot-head"><h3>Slot ' + s.id + '</h3><span class="pill"></span></div>' +
+      '<div class="clock">--:--</div>' +
+      '<div class="sub"></div>' +
+      '<div class="bar"><span></span></div>' +
+      '<dl class="facts">' +
+      '<div><dt>Lock</dt><dd class="f-lock"></dd></div>' +
+      '<div><dt>Relay</dt><dd class="f-relay"></dd></div>' +
+      '<div><dt>LED</dt><dd class="f-led"></dd></div>' +
+      '</dl>' +
+      '<button type="button" class="btn ghost collect" hidden>Collect phone</button>';
+    grid.appendChild(el);
+    s.el = el;
+    el.querySelector('.collect').addEventListener('click', function () {
+      s.status = 'free'; s.total = 0; s.left = 0;
+      log('Slot ' + s.id + ': phone collected. Slot is free.');
+      paintSlot(s); refreshSelect(); paintSummary();
+    });
+  });
+
+  var label = { free: 'Free', charging: 'Charging', timeup: 'Time up' };
+  function paintSlot(s) {
+    var el = s.el, st = s.status;
+    el.dataset.state = st;
+    el.querySelector('.pill').textContent = label[st];
+    el.querySelector('.clock').textContent = st === 'free' ? 'Free' : fmt(s.left);
+    el.querySelector('.sub').textContent = st === 'charging' ? 'minutes left' : (st === 'timeup' ? 'ready for pickup' : 'ready to use');
+    el.querySelector('.bar span').style.width = (st === 'charging' && s.total ? Math.max(0, s.left / s.total * 100) : 0) + '%';
+    el.querySelector('.f-lock').textContent = st === 'charging' ? 'Locked' : 'Open';
+    el.querySelector('.f-relay').textContent = st === 'charging' ? 'On' : 'Off';
+    el.querySelector('.f-led').innerHTML = '<span class="led ' + (st === 'free' ? 'green' : 'red') + '"></span>' + (st === 'free' ? 'Green' : 'Red');
+    el.querySelector('.collect').hidden = st !== 'timeup';
+  }
+
+  function paintSummary() {
+    var c = function (k) { return slots.filter(function (s) { return s.status === k; }).length; };
+    $('#n-free').textContent = c('free');
+    $('#n-charging').textContent = c('charging');
+    $('#n-timeup').textContent = c('timeup');
+    $('#n-wifi').textContent = wifi.filter(function (w) { return !w.ended; }).length;
+    $('#n-take').textContent = takings;
+  }
+
+  function refreshSelect() {
+    var sel = $('#slot-sel'), keep = sel.value;
+    var free = slots.filter(function (s) { return s.status === 'free'; });
+    if (!free.length) {
+      sel.innerHTML = '<option value="">No free slot</option>';
+    } else {
+      sel.innerHTML = free.map(function (s) { return '<option value="' + s.id + '">Slot ' + s.id + '</option>'; }).join('');
+      if (free.some(function (s) { return String(s.id) === keep; })) sel.value = keep;
+    }
+    refreshPay();
+  }
+  function refreshPay() {
+    var cost = Number($('#mins').value) * rate();
+    $('#amount').textContent = 'Rs. ' + cost;
+    var none = !$('#slot-sel').value;
+    $('#pay-btn').disabled = none || paying;
+    $('#pay-btn').textContent = paying ? 'Confirming payment…' : (none ? 'All slots in use' : 'Pay Rs. ' + cost + ' (demo)');
+    var wc = Number(radio('plan')) * rate();
+    $('#wifi-amount').textContent = 'Rs. ' + wc;
+    $('#wifi-btn').disabled = payingWifi;
+    $('#wifi-btn').textContent = payingWifi ? 'Confirming payment…' : 'Pay Rs. ' + wc + ' (demo)';
+  }
+
+  function paintWifi() {
+    var box = $('#sessions');
+    if (!wifi.length) {
+      box.innerHTML = '<div class="empty">No one is connected. Buy a plan to see a session appear here.</div>';
+      return;
+    }
+    box.innerHTML = wifi.map(function (w) {
+      var pct = w.ended ? 0 : Math.max(0, w.left / w.total * 100);
+      return '<div class="session' + (w.ended ? ' ended' : '') + '">' +
+        '<div><b>' + esc(w.name) + '</b><div class="m">' + esc(w.wallet) + ' · ' + (w.total / 60) + ' min plan</div></div>' +
+        '<div class="t">' + (w.ended ? 'Ended' : fmt(w.left)) + '</div>' +
+        '<div class="bar"><span style="width:' + pct + '%;transition:none"></span></div></div>';
+    }).join('');
+  }
+
+  $('#pay-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var s = slots.filter(function (x) { return String(x.id) === $('#slot-sel').value; })[0];
+    if (!s || s.status !== 'free' || paying) return;
+    var min = Number($('#mins').value), wallet = radio('wallet'), cost = min * rate();
+    paying = true; refreshPay();
+    log('Slot ' + s.id + ': ' + wallet + ' payment of Rs. ' + cost + ' sent.');
+    setTimeout(function () {
+      paying = false;
+      s.status = 'charging'; s.total = min * 60; s.left = min * 60;
+      takings += cost;
+      log('Slot ' + s.id + ': payment confirmed. ESP32 started the timer, relay on, slot locked.');
+      paintSlot(s); refreshSelect(); paintSummary();
+    }, 1200);
+  });
+
+  $('#wifi-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (payingWifi) return;
+    var min = Number(radio('plan')), wallet = radio('wallet2'), cost = min * rate();
+    payingWifi = true; refreshPay();
+    log('Wi-Fi: ' + wallet + ' payment of Rs. ' + cost + ' sent.');
+    setTimeout(function () {
+      payingWifi = false;
+      wifiSeq += 1;
+      var name = 'Guest phone ' + wifiSeq;
+      wifi.push({ id: wifiSeq, name: name, total: min * 60, left: min * 60, wallet: wallet, ended: 0 });
+      takings += cost;
+      log('Wi-Fi: payment confirmed. ' + name + ' is online for ' + min + ' minutes.');
+      paintWifi(); refreshPay(); paintSummary();
+    }, 1200);
+  });
+
+  ['#mins', '#rate'].forEach(function (id) { $(id).addEventListener('input', refreshPay); });
+  document.querySelectorAll('input[name="plan"]').forEach(function (r) { r.addEventListener('change', refreshPay); });
+  document.querySelectorAll('input[name="speed"]').forEach(function (r) {
+    r.addEventListener('change', function () {
+      speed = Number(radio('speed'));
+      log('Demo speed set to ' + (speed === 1 ? 'real time' : speed + '×') + '.');
+    });
+  });
+
+  setInterval(function () {
+    slots.forEach(function (s) {
+      if (s.status !== 'charging') return;
+      s.left -= speed;
+      if (s.left <= 0) {
+        s.left = 0; s.status = 'timeup';
+        log('Slot ' + s.id + ': time up. Relay off, lock open for pickup.');
+        refreshSelect(); paintSummary();
+      }
+      paintSlot(s);
+    });
+    var now = Date.now();
+    wifi.forEach(function (w) {
+      if (w.ended) return;
+      w.left -= speed;
+      if (w.left <= 0) { w.left = 0; w.ended = now; log('Wi-Fi: access ended for ' + w.name + '.'); paintSummary(); }
+    });
+    wifi = wifi.filter(function (w) { return !w.ended || now - w.ended < 4000; });
+    paintWifi();
+  }, 1000);
+
+  slots.forEach(paintSlot);
+  refreshSelect(); paintWifi(); paintSummary();
+  log('Demo locker ready with 4 slots. Sample sessions loaded.');
+})();
+</script>
+
+</body></html>
